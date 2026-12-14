@@ -15,6 +15,82 @@ Built by **Mohitunii**.
 - **Interactive dashboard** — a real React application backed by the API (no static mock screens).
 - **Multi-tenant security** — JWT access tokens, rotating refresh tokens, Argon2id password hashing, org roles, audit logs, encrypted provider keys, hashed agent/ingest keys, and SSRF-safe URL fetching.
 
+## Screenshots
+
+The screenshots below show the operator console screens for account setup, target onboarding, diagnostics, monitoring, server agents, and LLM observability.
+
+### Authentication and workspace setup
+
+#### Sign in
+
+![Sign-in screen for AI Infrastructure Doctor](<screenshots/signin.png>)
+
+The sign-in screen for an existing operations workspace.
+
+#### Create a workspace
+
+![Create your workspace account form](<screenshots/Account Creation.png>)
+
+The account-creation form for the first workspace owner.
+
+### Operations overview
+
+![Operations overview dashboard](<screenshots/Dashboard.png>)
+
+The Overview page summarizes fleet score, targets, open incidents, active agents, and 24-hour LLM error rate, with attention and telemetry panels.
+
+### Targets and authorization
+
+#### Create a project
+
+![Create project dialog](<screenshots/Create project.png>)
+
+The project dialog groups related targets, monitors, and diagnostics.
+
+#### Add an authorized target
+
+![Add an authorized target dialog](<screenshots/Add target.png>)
+
+The target dialog captures the project, target name, URL, and the required ownership or authorization attestation.
+
+#### Target inventory
+
+![Targets inventory with projects, diagnostics, monitors, and authorization status](<screenshots/target Dashboard.png>)
+
+The Targets page lists targets with project counts, latest diagnostic scores, monitor state, and authorization status.
+
+### Target diagnostics
+
+#### Target details and selected run
+
+![Target detail page with diagnostic score, root causes, and monitor settings](<screenshots/target details and error dashboard.png>)
+
+The target detail page shows authorization and monitoring state, the selected diagnostic run and score, root causes, and monitor configuration.
+
+#### Diagnostic check details
+
+![Diagnostic check details with security-header evidence and check statuses](<screenshots/Check.png>)
+
+The check view shows individual pass, fail, and warn statuses for performance, security headers, cookies, redirects, sensitive paths, and content quality.
+
+### Monitoring
+
+![Monitors and incidents page](<screenshots/Monitor page.png>)
+
+The Monitors & incidents page shows monitor status totals, the monitored target with its latest latency and check history, and the open-incident panel.
+
+### Server agents
+
+![Agents page with agent inventory and metric history](<screenshots/Agent page.png>)
+
+The Agents page shows the push-only agent inventory, status badges, and the metric-history panel.
+
+### LLM observability
+
+![LLM telemetry page with usage, latency, cost, and provider analytics](<screenshots/LLM observablity.png>)
+
+The LLM telemetry page shows 24-hour request, error-rate, p95 latency, and estimated-cost summaries alongside provider analytics and provider management.
+
 ## Stack
 
 | Layer | Technology |
