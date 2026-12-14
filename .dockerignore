@@ -1,0 +1,48 @@
+# Build contexts are rooted at the repository, so keep both images small.
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+.venv/
+**/__pycache__/
+**/*.py[cod]
+**/*.egg-info/
+.pytest_cache/
+**/.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+backend/tests/
+backend/build/
+backend/dist/
+backend/.coverage
+backend/htmlcov/
+backend/coverage.xml
+
+# Local PostgreSQL cluster
+.pgdata/
+
+# Node
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+**/*.tsbuildinfo
+
+# Documentation, local tooling, and runtime noise
+docs/
+agent/
+.git/
+.gitignore
+.dockerignore
+docker-compose.yml
+IMPLEMENTATION_CHECKLIST.md
+README.md
+*.log
+.probe
+probe.txt
+__write_test.txt
+__test2.txt

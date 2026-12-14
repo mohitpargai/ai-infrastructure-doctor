@@ -1,0 +1,128 @@
+name: ai-infrastructure-doctor
+
+# Shared API/worker build. All backend processes use the same image and differ
+# only in their command.
+x-backend: &backend
+  image: ai-infrastructure-doctor-api:local
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  env_file:
+    - .env
+  environment:
+    ENVIRONMENT: ${ENVIRONMENT:-development}
+    # The password is interpolated into a URL, so it must be URL-encoded.
+    DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER:-aid}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-aid}"
+    # PUBLIC_ORIGIN is the browser origin of the deployed stack. It must match
+    # exactly (scheme, host, port) or refresh/login CSRF checks will fail.
+    FRONTEND_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8088}
+    COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    SSRF_ALLOW_PRIVATE_NETWORKS: ${SSRF_ALLOW_PRIVATE_NETWORKS:-false}
+    SSRF_ALLOW_SINGLE_LABEL_HOSTS: ${SSRF_ALLOW_SINGLE_LABEL_HOSTS:-false}
+    ALLOW_PRIVATE_LLM_ENDPOINTS: ${ALLOW_PRIVATE_LLM_ENDPOINTS:-false}
+    # Only the nginx container may supply X-Forwarded-For. The fixed compose
+    # subnet below makes this allowlist deterministic.
+    TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-172.30.0.0/24}
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-aid}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-aid}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+    restart: unless-stopped
+    # Deliberately not published to the host.
+
+  # One-shot migration gate. API and workers start only after it succeeds.
+  migrate:
+    <<: *backend
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    <<: *backend
+    command:
+      - uvicorn
+      - app.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+    ports:
+      # Bound to loopback for local debugging. Remove this mapping when the API
+      # should only be reachable through nginx or an upstream load balancer.
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  diagnostics-worker:
+    <<: *backend
+    command: ["python", "-m", "app.workers.diagnostics"]
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  monitoring-worker:
+    <<: *backend
+    command: ["python", "-m", "app.workers.monitoring"]
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    image: ai-infrastructure-doctor-web:local
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "${WEB_PORT:-8088}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  db_data:
+
+networks:
+  default:
+    name: aid_net
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
